@@ -14,6 +14,8 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import java.util.ArrayList;
+import java.util.Collections;
 
 public class BallTest extends Application {
 
@@ -85,6 +87,11 @@ public class BallTest extends Application {
 		Label gameOverLabel;
 		boolean gameOver = false;
 
+		// Highscore
+		Top10 top10;
+		TextField nameField;
+		Label topScoresLabel;
+
 
 	@Override
 	public void start(Stage primaryStage) {
@@ -120,6 +127,27 @@ public class BallTest extends Application {
 		gameOverLabel.setLayoutX(WIDTH * 0.5f - 110);
 		gameOverLabel.setLayoutY(HEIGHT * 0.5f - 60);
 
+		// Topplisten, lastes fra fil hvis den finnes
+		top10 = new Top10();
+		top10.readFromFile();
+
+		// Navnefelt for å lagre score, skjult til spillet er tapt
+		nameField = new TextField();
+		nameField.setPromptText("Skriv navn og trykk Enter");
+		nameField.setLayoutX(WIDTH * 0.5f - 100);
+		nameField.setLayoutY(HEIGHT * 0.5f);
+		nameField.setPrefWidth(200);
+		nameField.setVisible(false);
+		nameField.setOnAction(e -> saveScore());
+
+		// Viser topplisten, kan slås av/på med T, vises alltid ved Game Over
+		topScoresLabel = new Label("");
+		topScoresLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: black;");
+		topScoresLabel.setLayoutX(WIDTH * 0.5f - 100);
+		topScoresLabel.setLayoutY(HEIGHT * 0.5f + 40);
+		showTopScores();
+		topScoresLabel.setVisible(false);
+
 		// livesLabel.setAlignment(Pos.TOP);
 		// scoreCounter = new TextField(scoreString);
 
@@ -152,6 +180,7 @@ public class BallTest extends Application {
 					case LEFT:	goWest  = true; break;
 					case SPACE: jump  = true; break;
 					case R: if (gameOver) restartGame(); break;
+					case T: topScoresLabel.setVisible(!topScoresLabel.isVisible()); break;
 				}
 			}
 		});
@@ -202,6 +231,8 @@ public class BallTest extends Application {
 		// pane.getChildren().add(livesLabel);
 		pane.getChildren().add(counterLifeScore);
 		pane.getChildren().add(gameOverLabel);
+		pane.getChildren().add(nameField);
+		pane.getChildren().add(topScoresLabel);
 
 		// Debug: klikk for å flytte ballen
 		pane.setOnMousePressed(e -> {
@@ -417,12 +448,47 @@ public class BallTest extends Application {
      	   // location.setY(HEIGHT+(float)circle.getRadius());
 	}
 
-	// Avslutter spillet: stopper loopen og viser sluttscore
+	// Avslutter spillet: stopper loopen og lar spilleren lagre scoren
 	public void endGame() {
 		gameOver = true;
 		animationTimer.stop();
 		pane.getChildren().remove(circle);
-		gameOverLabel.setText("Game Over! Score: " + score + "\nTrykk R for å starte på nytt");
+		gameOverLabel.setText("Game Over! Score: " + score);
+
+		nameField.setText("");
+		nameField.setVisible(true);
+		nameField.requestFocus();
+
+		showTopScores();
+		topScoresLabel.setVisible(true);
+	}
+
+	// Lagrer scoren i topplisten og viser den
+	public void saveScore() {
+		String navn = nameField.getText().trim();
+		if (navn.isEmpty()) {
+			navn = "Spiller";
+		}
+
+		top10.leggTilResultat(new Spiller(navn, score));
+		top10.writeToFile();
+
+		nameField.setVisible(false);
+		gameOverLabel.setText("Game Over! Score: " + score + " lagret.\nTrykk R for å starte på nytt");
+		showTopScores();
+	}
+
+	// Viser topplisten sortert fra høyest til lavest score
+	public void showTopScores() {
+		ArrayList<Spiller> sortert = new ArrayList<>(top10.resultatListe);
+		Collections.sort(sortert, new ScoreComparator());
+		Collections.reverse(sortert);
+
+		StringBuilder sb = new StringBuilder("Topp 10:\n");
+		for (int i = 0; i < sortert.size(); i++) {
+			sb.append((i + 1) + ". " + sortert.get(i).getNavn() + " - " + sortert.get(i).getScore() + "\n");
+		}
+		topScoresLabel.setText(sb.toString());
 	}
 
 	// Starter spillet på nytt etter Game Over
@@ -431,6 +497,8 @@ public class BallTest extends Application {
 		lives = 3;
 		gameOver = false;
 		gameOverLabel.setText("");
+		nameField.setVisible(false);
+		topScoresLabel.setVisible(false);
 
 		location.setX(WIDTH*0.925f);
 		location.setY(HEIGHT+(float)circle.getRadius());

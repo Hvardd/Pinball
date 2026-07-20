@@ -1,3 +1,8 @@
 target/
 .idea/
 *.iml
+
+# Runtime-generated highscore save (written to the working directory
+# when running via `mvn javafx:run`); the historical one from 2020
+# lives at "Ferdig prosjekt/Top10.ser" and stays tracked.
+/Top10.ser
