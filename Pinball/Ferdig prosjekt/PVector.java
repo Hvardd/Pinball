@@ -52,7 +52,7 @@ public class PVector {
 
 	public void subtract(PVector p) {
 		x -= p.getX();
-		x -= p.getY();
+		y -= p.getY();
 	}
 
 // Multiplikasjon med method overloading
@@ -68,7 +68,7 @@ public class PVector {
 
 	public void multiply(PVector p) {
 		x *= p.getX();
-		x *= p.getY();
+		y *= p.getY();
 	}
 
 // Finne lengden av en vector 

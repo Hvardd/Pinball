@@ -80,6 +80,11 @@ public class BallTest extends Application {
 		Pane pane;
 		Scene scene;
 
+		// Game over
+		AnimationTimer animationTimer;
+		Label gameOverLabel;
+		boolean gameOver = false;
+
 
 	@Override
 	public void start(Stage primaryStage) {
@@ -105,9 +110,15 @@ public class BallTest extends Application {
 		bouncer3 = new Circle(WIDTH*0.40, HEIGHT*0.60, HEIGHT*0.01);
 		bouncer3.setFill(Color.LIGHTBLUE);
 
-		// Liv og poeng label 
+		// Liv og poeng label
 		//livesLabel = new Label(livesString);
 		counterLifeScore = new Label("Score: " + scoreString + " Lives: " + livesString);
+
+		// Game over-melding, skjult til spillet er tapt
+		gameOverLabel = new Label("");
+		gameOverLabel.setStyle("-fx-font-size: 28px; -fx-text-fill: red;");
+		gameOverLabel.setLayoutX(WIDTH * 0.5f - 110);
+		gameOverLabel.setLayoutY(HEIGHT * 0.5f - 60);
 
 		// livesLabel.setAlignment(Pos.TOP);
 		// scoreCounter = new TextField(scoreString);
@@ -140,6 +151,7 @@ public class BallTest extends Application {
 					// case DOWN:  goSouth = true; break;
 					case LEFT:	goWest  = true; break;
 					case SPACE: jump  = true; break;
+					case R: if (gameOver) restartGame(); break;
 				}
 			}
 		});
@@ -189,23 +201,24 @@ public class BallTest extends Application {
 
 		// pane.getChildren().add(livesLabel);
 		pane.getChildren().add(counterLifeScore);
+		pane.getChildren().add(gameOverLabel);
+
+		// Debug: klikk for å flytte ballen
+		pane.setOnMousePressed(e -> {
+			location.setX((float)e.getX());
+			location.setY((float)e.getY());
+		});
 
 		primaryStage.setScene(scene);
 		primaryStage.show();
-		
 
-		 AnimationTimer animationTimer = new AnimationTimer() {
-		 	@Override 
+
+		 animationTimer = new AnimationTimer() {
+		 	@Override
 		 	public void handle(long now) {
- 
+
 		 		// applyForce(gravity);
 		 		// applyForce(wind);
-
-		 		// dummy 
-		 		pane.setOnMousePressed(e-> {
-		 			location.setX((float)e.getX());
-		 			location.setY((float)e.getY());
-		 		});
 
 		 		// Brukes for å starte spill, ved trykk på SPACE 
 		 		if(jump) {
@@ -389,18 +402,49 @@ public class BallTest extends Application {
 	}
 }
 
-	// Resetter ballen når den treffer bakken 
+	// Resetter ballen når den treffer bakken
 	public void resetBall() {
+		if (gameOver) return;
 		if (location.getY() > HEIGHT*0.95 && location.getX() < WIDTH * 0.80 && location.getX() > WIDTH * 0.20) {
 		   location.setX(WIDTH*0.925f);
 		   velocity.setX(0);
 		   lives -= 1;
 		   counterLifeScore.setText("Score: " + Integer.toString(score) + " Lives: " + Integer.toString(lives));
 		   if (lives <= 0) {
-		   	 pane.getChildren().remove(circle);
+		   	 endGame();
 		    }
 		   }
      	   // location.setY(HEIGHT+(float)circle.getRadius());
+	}
+
+	// Avslutter spillet: stopper loopen og viser sluttscore
+	public void endGame() {
+		gameOver = true;
+		animationTimer.stop();
+		pane.getChildren().remove(circle);
+		gameOverLabel.setText("Game Over! Score: " + score + "\nTrykk R for å starte på nytt");
+	}
+
+	// Starter spillet på nytt etter Game Over
+	public void restartGame() {
+		score = 0;
+		lives = 3;
+		gameOver = false;
+		gameOverLabel.setText("");
+
+		location.setX(WIDTH*0.925f);
+		location.setY(HEIGHT+(float)circle.getRadius());
+		velocity.setX(0);
+		velocity.setY(0);
+		acceleration.multiply(0);
+
+		counterLifeScore.setText("Score: " + score + " Lives: " + lives);
+
+		if (!pane.getChildren().contains(circle)) {
+			pane.getChildren().add(circle);
+		}
+
+		animationTimer.start();
 	}
 	// dummy 
 	public void addSeveralCircles() {
