@@ -25,7 +25,7 @@
     </dependencies>
 
     <build>
-        <sourceDirectory>Pinball/Ferdig prosjekt</sourceDirectory>
+        <sourceDirectory>Ferdig prosjekt</sourceDirectory>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -34,7 +34,6 @@
                 <configuration>
                     <excludes>
                         <exclude>**/*.class</exclude>
-                        <exclude>**/CustomComparator.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>
